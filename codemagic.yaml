@@ -7,9 +7,6 @@ workflows:
       flutter: 3.38.10
       xcode: latest
       cocoapods: default
-      cache:
-        cache_paths:
-          - $HOME/.pub-cache
     scripts:
       - name: Fetch Flutter dependencies
         script: |
