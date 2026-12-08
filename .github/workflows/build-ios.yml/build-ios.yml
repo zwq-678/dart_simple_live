@@ -1,0 +1,47 @@
+name: build-ios
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, main]
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.10"
+          channel: stable
+          cache: true
+
+      - name: Enable iOS
+        run: flutter config --enable-ios
+
+      - name: Flutter pub get
+        working-directory: simple_live_app
+        run: flutter pub get
+
+      - name: Build iOS release (no codesign)
+        working-directory: simple_live_app
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        working-directory: simple_live_app
+        run: |
+          mkdir -p build/ios/iphoneos/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/iphoneos/Payload/Runner.app
+          cd build/ios/iphoneos
+          zip -q -r ios_no_sign.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: simple_live_ios_unsigned
+          path: simple_live_app/build/ios/iphoneos/ios_no_sign.ipa
+          if-no-files-found: error
+          retention-days: 7
