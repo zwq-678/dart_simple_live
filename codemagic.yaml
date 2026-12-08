@@ -1,0 +1,30 @@
+workflows:
+  ios-unsigned:
+    name: iOS Unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.38.10
+      xcode: latest
+      cocoapods: default
+      cache:
+        cache_paths:
+          - $HOME/.pub-cache
+    scripts:
+      - name: Fetch Flutter dependencies
+        script: |
+          cd simple_live_app
+          flutter pub get
+      - name: Build iOS release (unsigned)
+        script: |
+          cd simple_live_app
+          flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        script: |
+          cd simple_live_app
+          mkdir -p build/ios/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa
+          zip -q -r ios_no_sign.ipa Payload
+    artifacts:
+      - simple_live_app/build/ios/ipa/*.ipa
