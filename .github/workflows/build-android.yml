@@ -49,6 +49,29 @@ jobs:
         working-directory: simple_live_app
         run: flutter pub get
 
+      # 部分第三方插件（如 auto_orientation_v2 2.4.7）的 Android 构建脚本把
+      # Kotlin 2.x 的 jvmTarget 写成了字符串 "JVM_17"，而该属性要求枚举
+      # JvmTarget.JVM_17，导致 Gradle 求值阶段报类型不匹配。这里在构建前统一
+      # 修正 pub-cache 中所有插件脚本的此类写法，避免逐个降级插件版本。
+      - name: Patch plugin Gradle scripts for Kotlin 2.x jvmTarget
+        run: |
+          python3 - <<'PY'
+          import glob, re, os
+          pattern = re.compile(r'jvmTarget\s*=\s*["\']JVM_(\d+)["\']')
+          files = glob.glob(os.path.expanduser('~/.pub-cache/hosted/*/*/android/build.gradle*'))
+          patched = 0
+          for f in files:
+              with open(f, encoding='utf-8', errors='ignore') as fh:
+                  src = fh.read()
+              new = pattern.sub(lambda m: 'jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_' + m.group(1), src)
+              if new != src:
+                  with open(f, 'w', encoding='utf-8') as fh:
+                      fh.write(new)
+                  print('patched:', f)
+                  patched += 1
+          print('total patched files:', patched)
+          PY
+
       - name: Build Android APK
         working-directory: simple_live_app
         run: flutter build apk --release --split-per-abi
