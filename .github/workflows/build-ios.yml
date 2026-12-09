@@ -13,12 +13,33 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Xcode 26 要求最低 iOS 15，且对 Flutter 3.38 / 旧插件有已知兼容问题。
+      # 固定到已安装的 Xcode 16.4，避免 runner 默认版本漂移。
+      - name: Select Xcode 16.4
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+          xcodebuild -version
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: "3.38.10"
           channel: stable
           cache: true
+
+      # CocoaPods 1.15 在 Xcode 16+ 会报 DT_TOOLCHAIN_DIR 错误
+      - name: Upgrade CocoaPods
+        run: |
+          gem install cocoapods -v 1.16.2 --no-document
+          pod --version
+
+      - name: Diagnostics
+        run: |
+          flutter --version
+          xcodebuild -version
+          pod --version
+          grep -n "IPHONEOS_DEPLOYMENT_TARGET" simple_live_app/ios/Runner.xcodeproj/project.pbxproj | head -n 10 || true
 
       - name: Enable iOS
         run: flutter config --enable-ios
@@ -29,7 +50,8 @@ jobs:
 
       - name: Build iOS release (no codesign)
         working-directory: simple_live_app
-        run: flutter build ios --release --no-codesign
+        # -v 输出完整 xcodebuild/pod install 日志，失败时可直接定位根因
+        run: flutter build ios --release --no-codesign -v
 
       - name: Package unsigned IPA
         working-directory: simple_live_app
