@@ -13,12 +13,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Xcode 26 要求最低 iOS 15，且对 Flutter 3.38 / 旧插件有已知兼容问题。
-      # 固定到已安装的 Xcode 16.4，避免 runner 默认版本漂移。
-      - name: Select Xcode 16.4
+      # connectivity_plus 7.3.1 使用 iOS 26 SDK 的 NWPath.isUltraConstrained,
+      # 必须用 Xcode 26 编译; 部署目标已提升到 iOS 15, 满足 Xcode 26 最低要求。
+      - name: Select Xcode 26.3
         run: |
-          ls -d /Applications/Xcode*.app
-          sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
           xcodebuild -version
 
       - name: Setup Flutter
